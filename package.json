@@ -1,0 +1,24 @@
+{
+  "name": "confidential-agent-treasury",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Confidential Agent Treasury — FHE-encrypted AI-agent spending budget on BNB Chain (Zama Protocol)",
+  "scripts": {
+    "compile": "hardhat build",
+    "test": "hardhat test",
+    "deploy:bsc-testnet": "node scripts/deploy-bsc-testnet.mjs",
+    "demo-agent": "node scripts/demo-agent.mjs"
+  },
+  "dependencies": {
+    "@fhevm/solidity": "0.14.9"
+  },
+  "devDependencies": {
+    "@fhevm/hardhat-plugin-v3": "0.14.2",
+    "@fhevm/sdk": "0.14.10",
+    "@nomicfoundation/hardhat-toolbox-mocha-ethers": "3.0.2",
+    "ethers": "^6.13.0",
+    "hardhat": "3.25.0",
+    "typescript": "6.0.3"
+  }
+}

@@ -1,0 +1,12 @@
+node_modules/
+artifacts/
+cache/
+types/
+.env
+.env.*
+*-key.txt
+frontend/dist/
+frontend/node_modules/
+dist/
+*.zip
+.DS_Store

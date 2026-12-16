@@ -1,0 +1,9 @@
+{
+  "network": "bscTestnet",
+  "chainId": 97,
+  "contract": "ConfidentialTreasury",
+  "address": "0xAfe21922d4960a06734a2E268BbfD39Fa8BCb4fa",
+  "owner": "0xfe154542B99cFbA69DFCf9802C974403Ed621D89",
+  "agent": "0xb15a792f5618BB923C13C8b291C6B0B318021633",
+  "deployedAt": "2026-12-16T01:48:18.817Z"
+}
