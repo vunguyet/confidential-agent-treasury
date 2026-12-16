@@ -1,0 +1,119 @@
+{
+  "contract": "0xAfe21922d4960a06734a2E268BbfD39Fa8BCb4fa",
+  "chainId": 97,
+  "steps": {
+    "fund1000": {
+      "tx": "0x7ea29bc0ec43952ad32da00db3ffd7a319c7982c59ebc15b4646f0b367656f02",
+      "block": 148778684,
+      "gasUsed": "379421",
+      "status": 1,
+      "gasPriceWei": "100000000",
+      "gasCostWei": "37942100000000",
+      "from": "0xfe154542B99cFbA69DFCf9802C974403Ed621D89"
+    },
+    "setBudget300": {
+      "tx": "0x5a29bc7f10857947a1f8974ed14440b3438e2734734fb797eb9802ba11877f03",
+      "block": 148778727,
+      "gasUsed": "372355",
+      "status": 1,
+      "gasPriceWei": "100000000",
+      "gasCostWei": "37235500000000",
+      "from": "0xfe154542B99cFbA69DFCf9802C974403Ed621D89"
+    },
+    "pay120": {
+      "tx": "0x94d7f6eccaf796375611ed2da60e6f28a3816f5d7ecdb3b0db14b49c6bbfdd39",
+      "block": 148778770,
+      "gasUsed": "806110",
+      "status": 1,
+      "gasPriceWei": "100000000",
+      "gasCostWei": "80611000000000",
+      "from": "0xb15a792f5618BB923C13C8b291C6B0B318021633"
+    },
+    "overspend500": {
+      "tx": "0x57bb600ba6b62631648b43af102bf99d109ed2a94a4f0df76a4cb0208b725134",
+      "block": 148778814,
+      "gasUsed": "722743",
+      "status": 1,
+      "gasPriceWei": "100000000",
+      "gasCostWei": "72274300000000",
+      "from": "0xb15a792f5618BB923C13C8b291C6B0B318021633"
+    },
+    "setAuditor": {
+      "tx": "0x1ddfb3c16a07f877c2ff0999cf3b10b37922915f1bc8c3f2c6279573901bd4e6",
+      "block": 148778904,
+      "gasUsed": "166530",
+      "gasCostWei": "16653000000000",
+      "status": 1,
+      "gasPriceWei": "100000000",
+      "from": "0xfe154542B99cFbA69DFCf9802C974403Ed621D89"
+    }
+  },
+  "decrypts": {
+    "owner balance": {
+      "value": "880",
+      "expect": "880",
+      "ok": true
+    },
+    "owner remainingBudget": {
+      "value": "180",
+      "expect": "180",
+      "ok": true
+    },
+    "owner totalSpent": {
+      "value": "120",
+      "expect": "120",
+      "ok": true
+    },
+    "recipient own total": {
+      "value": "120",
+      "expect": "120",
+      "ok": true
+    },
+    "stranger balance": {
+      "error": "User 0xE57459b79AcB78A6bdc6b04d64EDbf7c14597BA5 is not authorized to decrypt handle 0xa199d06746f38200cdaf3997a8161b64025f7d4cc5ff00000000000000610500!\nVersion: @fhevm/sdk@0.14.10",
+      "expect": "DENIED",
+      "ok": true
+    },
+    "auditor balance": {
+      "value": "880",
+      "expect": "880",
+      "ok": true
+    },
+    "auditor remainingBudget": {
+      "value": "180",
+      "expect": "180",
+      "ok": true
+    },
+    "auditor totalSpent": {
+      "value": "120",
+      "expect": "120",
+      "ok": true
+    },
+    "auditor recipient total": {
+      "error": "User 0xC0602cD5C70f20f03882D2C85e1aAbd9011e8FB8 is not authorized to decrypt handle 0xc817100c3e85392999a86e8c491d524b2d4299d5f2ff00000000000000610500!\nVersion: @fhevm/sdk@0.14.10",
+      "expect": "DENIED",
+      "ok": true
+    }
+  },
+  "startedAt": "2026-12-16T08:27:57.557Z",
+  "kmsMode": "real Sepolia RPC key verification (https://ethereum-sepolia-rpc.publicnode.com)",
+  "paymentCountAfter": "2",
+  "recipientCountAfter": "1",
+  "tBnbSpent": {
+    "owner": "0.000016653",
+    "agent": "0.0"
+  },
+  "addresses": {
+    "owner": "0xfe154542B99cFbA69DFCf9802C974403Ed621D89",
+    "agent": "0xb15a792f5618BB923C13C8b291C6B0B318021633",
+    "recipient": "0x673F1cD496D6e7C9e8e02cF6f6Bb7Fd0a9c52f20",
+    "auditor": "0xC0602cD5C70f20f03882D2C85e1aAbd9011e8FB8"
+  },
+  "finishedAt": "2026-12-16T08:28:30.599Z",
+  "totalGasCostTbnb": "0.0002447159",
+  "tBnbSpentWholeLoop": {
+    "owner": "0.0000918306",
+    "agent": "0.0001528853",
+    "note": "owner 0.0897119185->0.0896200879, agent 0.01->0.0098471147 across both script runs (first run hit permit-duration bug after pays; resume run completed decrypts+auditor)"
+  }
+}
