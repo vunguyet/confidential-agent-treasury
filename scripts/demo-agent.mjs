@@ -77,7 +77,7 @@ if (reveal) {
   const signedPermit = await client.signDecryptionPermit({
     contractAddresses: [ADDRESS],
     startTimestamp: Math.floor(Date.now() / 1000),
-    durationSeconds: 3600,
+    durationSeconds: 86400,
     signerAddress: agent.address,
     signer: agent,
     transportKeyPair,
