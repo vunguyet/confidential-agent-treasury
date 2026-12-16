@@ -94,6 +94,20 @@ balances and payments for AI agents").
 - 17 mock-FHE tests cover the cap, clamp semantics, recipient isolation,
   decrypt denial, auditor grant/revoke-of-future-handles, pause and agent
   rotation.
+- **Live loop executed end-to-end on BSC testnet (2026-12-16):** owner
+  funded 1000 and set a 300 budget (encrypted), the agent paid 120, then
+  attempted a 500 overspend against the remaining 180 — clamped to exactly
+  0. Verified by user decryption: owner 880/180/120, recipient own total
+  120, stranger denied, granted auditor sees treasury totals (880/180/120)
+  but is denied the recipient total. `paymentCount = 2`,
+  `recipientCount = 1`, total gas 0.0002447159 tBNB. Transactions:
+  [fund](https://testnet.bscscan.com/tx/0x7ea29bc0ec43952ad32da00db3ffd7a319c7982c59ebc15b4646f0b367656f02) ·
+  [budget](https://testnet.bscscan.com/tx/0x5a29bc7f10857947a1f8974ed14440b3438e2734734fb797eb9802ba11877f03) ·
+  [pay 120](https://testnet.bscscan.com/tx/0x94d7f6eccaf796375611ed2da60e6f28a3816f5d7ecdb3b0db14b49c6bbfdd39) ·
+  [overspend 500 → 0](https://testnet.bscscan.com/tx/0x57bb600ba6b62631648b43af102bf99d109ed2a94a4f0df76a4cb0208b725134) ·
+  [grant auditor](https://testnet.bscscan.com/tx/0x1ddfb3c16a07f877c2ff0999cf3b10b37922915f1bc8c3f2c6279573901bd4e6).
+  Reproduce with `node scripts/run-live-loop.mjs`; raw evidence in
+  `scripts/live-loop-evidence.json`.
 - Mainnet-readiness path documented in the README: custody wrapped
   cUSDC/cUSDT via Zama's confidential-token registry, multi-agent budget
   mapping, budget epochs/expiry, recipient unwrap. Amounts already use
@@ -145,12 +159,12 @@ balances and payments for AI agents").
 1/ AI agents are getting real budgets. On a public chain that means every
 payment, vendor, and remaining budget is readable by your competitors.
 
-We built Confidential Agent Treasury for the @BNBChain Privacy Hackathon
+We built Confidential Agent Treasury for the @BNBCHAIN Privacy Hackathon
 (Zama track): encrypted agent budgets where the cap is enforced by the
-contract — and nobody can see the budget. 🧵
+contract — and nobody can see the budget. 🧵 #ZamaDeveloperProgram
 
 2/ The treasury balance, agent budget, payment amounts and recipient
-balances are all FHE-encrypted (euint64) with @zama_fhe Protocol on BSC
+balances are all FHE-encrypted (euint64) with @zama Protocol on BSC
 testnet. The contract checks amount ≤ budget homomorphically.
 
 Overspend? It pays exactly 0. Same transaction, same event, no leak. There
@@ -170,8 +184,9 @@ Code: https://github.com/vunguyet/confidential-agent-treasury
 17 tests, autonomous demo agent, browser-side encryption via the keyless
 Zama relayer. Built agent-first, for agents. 🔐
 
-*(Verify @BNBChain / @zama_fhe handles before posting; attach demo video or
-screenshots to tweet 1.)*
+*(Handles verified 2026-12-16 against Zama's Season 6 post: tag @zama and
+@BNBCHAIN, use #ZamaDeveloperProgram. Attach demo video or screenshots to
+tweet 1.)*
 
 ## Hosting notes (internal — delete before submitting)
 
