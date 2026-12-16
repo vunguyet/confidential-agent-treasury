@@ -12,10 +12,10 @@ Confidential Agent Treasury
 Encrypted AI-agent spending budgets on BNB Chain — the agent cannot
 overspend, and nobody can see the budget it is capped by.
 
-## Links (fill before submitting)
+## Links
 
-- Codebase: `https://github.com/vunguyet/confidential-agent-treasury` *(pending push)*
-- Live app: `<HOSTED_URL>` *(pending hosting — see hosting notes below)*
+- Codebase: https://github.com/vunguyet/confidential-agent-treasury
+- Live app: https://vunguyet.github.io/confidential-agent-treasury/
 - X post: `<X_POST_URL>` *(post the thread below from @noctisbitcoin, link tweet 1)*
 - Pitch video: `<YOUTUBE_URL>` *(record the 3-minute script below)*
 - Contract (BSC testnet, chain 97):
@@ -164,7 +164,7 @@ is no "insufficient budget" error to probe.
 
 4/ Live on BSC testnet today:
 Contract: 0xAfe21922d4960a06734a2E268BbfD39Fa8BCb4fa
-App: <HOSTED_URL>
+App: https://vunguyet.github.io/confidential-agent-treasury/
 Code: https://github.com/vunguyet/confidential-agent-treasury
 
 17 tests, autonomous demo agent, browser-side encryption via the keyless
@@ -175,13 +175,11 @@ screenshots to tweet 1.)*
 
 ## Hosting notes (internal — delete before submitting)
 
-- GitHub Pages is the preferred permanent home once the repo is pushed
-  (frontend build uses relative asset paths, `base: "./"`).
-- Anonymous fallback: ship.page accepts a no-signup zip deploy
-  (`curl -X POST https://ship.page/deploy -H 'Content-Type: application/zip'
-  --data-binary @confidential-agent-treasury-dist.zip`) and returns a
-  `*.ship.place` URL plus a one-time claim token — save the token and claim
-  the drop with a free account so it stays online through judging
-  (ends 2027-01-22). Ready zip: `../confidential-agent-treasury-dist.zip`.
-- Whichever URL is used, re-verify it loads and demo mode renders right
-  before submitting, and again before the judging window.
+- Live since 2026-12-16: repo pushed to
+  https://github.com/vunguyet/confidential-agent-treasury and demo hosted on
+  GitHub Pages (`gh-pages` branch) at
+  https://vunguyet.github.io/confidential-agent-treasury/ — verified loading
+  with demo mode in the bundle. Redeploy: rebuild `frontend/`, push `dist/`
+  contents to the `gh-pages` branch.
+- Re-verify the URL loads and demo mode renders right before submitting, and
+  again before the judging window (ends 2027-01-22).

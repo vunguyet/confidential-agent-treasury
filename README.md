@@ -4,6 +4,10 @@
 
 BNB Privacy Hackathon · Zama track (Confidential Onchain Finance) · BSC testnet
 
+- **Live app:** https://vunguyet.github.io/confidential-agent-treasury/ (demo mode works without a wallet)
+- **Code:** https://github.com/vunguyet/confidential-agent-treasury
+- **Contract (BSC testnet, chain 97):** [`0xAfe21922d4960a06734a2E268BbfD39Fa8BCb4fa`](https://testnet.bscscan.com/address/0xAfe21922d4960a06734a2E268BbfD39Fa8BCb4fa)
+
 ## The problem
 
 Companies are starting to give AI agents real budgets — paying vendors, buying
