@@ -1,4 +1,5 @@
 import { createConfig, http, injected } from "wagmi";
+import { fallback } from "viem";
 import { bscTestnet } from "wagmi/chains";
 
 export const TREASURY_ADDRESS = "0xAfe21922d4960a06734a2E268BbfD39Fa8BCb4fa" as const;
@@ -10,7 +11,20 @@ export const wagmiConfig = createConfig({
   chains: [bscTestnet],
   connectors: [injected()],
   transports: {
-    [bscTestnet.id]: http("https://data-seed-prebsc-1-s1.bnbchain.org:8545"),
+    // Multiple public BSC testnet RPCs with fast failover: a single endpoint
+    // (or its :8545 port) being unreachable from a visitor's network must not
+    // leave the page silently stuck on loading placeholders.
+    [bscTestnet.id]: fallback(
+      [
+        "https://data-seed-prebsc-1-s1.bnbchain.org:8545",
+        "https://data-seed-prebsc-2-s1.bnbchain.org:8545",
+        "https://data-seed-prebsc-1-s2.bnbchain.org:8545",
+        "https://data-seed-prebsc-2-s2.bnbchain.org:8545",
+        "https://bsc-testnet-rpc.publicnode.com",
+        "https://bsc-testnet.drpc.org",
+      ].map((url) => http(url, { timeout: 6_000, retryCount: 0 })),
+      { rank: false },
+    ),
   },
 });
 

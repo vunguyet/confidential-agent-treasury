@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   useAccount,
   useConnect,
@@ -40,6 +40,29 @@ const DEMO = {
   recipientCount: 1n,
 };
 
+/** Clearly-mock, distinct handle per card in demo mode (never on-chain data). */
+const DEMO_HANDLES: Record<string, string> = {
+  balance: "demo handle 0xdem0…ba1ance",
+  remainingBudget: "demo handle 0xdem0…budget",
+  totalSpent: "demo handle 0xdem0…spent",
+  recipientBalance: "demo handle 0xdem0…recipient",
+};
+
+/**
+ * Per-role decrypt ACL, mirroring ConfidentialTreasury._grantTreasuryHandles
+ * and the "Who can see what" matrix below:
+ * - owner: treasury totals, never recipient totals
+ * - agent: remaining budget + total spent, never treasury balance/recipient
+ * - recipient: only their own received total
+ * - auditor: treasury totals only while granted, never recipient totals
+ */
+const ROLE_ACL: Record<Role, Record<string, boolean>> = {
+  owner: { balance: true, remainingBudget: true, totalSpent: true, recipientBalance: false },
+  agent: { balance: false, remainingBudget: true, totalSpent: true, recipientBalance: false },
+  recipient: { balance: false, remainingBudget: false, totalSpent: false, recipientBalance: true },
+  auditor: { balance: true, remainingBudget: true, totalSpent: true, recipientBalance: false },
+};
+
 export default function App() {
   const { address, isConnected, chainId } = useAccount();
   const { connect, connectors, isPending: connecting } = useConnect();
@@ -60,29 +83,31 @@ export default function App() {
   const [payAmt, setPayAmt] = useState("120");
   const [memo, setMemo] = useState("INV-1042");
   const [auditorAddr, setAuditorAddr] = useState("");
+  const [copied, setCopied] = useState(false);
 
   const live = isConnected && !demoMode;
   const wrongChain = isConnected && chainId !== bscTestnet.id;
 
   const reads = useReadContracts({
     contracts: [
-      { address: TREASURY_ADDRESS, abi: treasuryAbi, functionName: "owner" },
-      { address: TREASURY_ADDRESS, abi: treasuryAbi, functionName: "agent" },
-      { address: TREASURY_ADDRESS, abi: treasuryAbi, functionName: "auditor" },
-      { address: TREASURY_ADDRESS, abi: treasuryAbi, functionName: "paused" },
-      { address: TREASURY_ADDRESS, abi: treasuryAbi, functionName: "paymentCount" },
-      { address: TREASURY_ADDRESS, abi: treasuryAbi, functionName: "recipientCount" },
-      { address: TREASURY_ADDRESS, abi: treasuryAbi, functionName: "balance" },
-      { address: TREASURY_ADDRESS, abi: treasuryAbi, functionName: "remainingBudget" },
-      { address: TREASURY_ADDRESS, abi: treasuryAbi, functionName: "totalSpent" },
+      { address: TREASURY_ADDRESS, abi: treasuryAbi, chainId: bscTestnet.id, functionName: "owner" },
+      { address: TREASURY_ADDRESS, abi: treasuryAbi, chainId: bscTestnet.id, functionName: "agent" },
+      { address: TREASURY_ADDRESS, abi: treasuryAbi, chainId: bscTestnet.id, functionName: "auditor" },
+      { address: TREASURY_ADDRESS, abi: treasuryAbi, chainId: bscTestnet.id, functionName: "paused" },
+      { address: TREASURY_ADDRESS, abi: treasuryAbi, chainId: bscTestnet.id, functionName: "paymentCount" },
+      { address: TREASURY_ADDRESS, abi: treasuryAbi, chainId: bscTestnet.id, functionName: "recipientCount" },
+      { address: TREASURY_ADDRESS, abi: treasuryAbi, chainId: bscTestnet.id, functionName: "balance" },
+      { address: TREASURY_ADDRESS, abi: treasuryAbi, chainId: bscTestnet.id, functionName: "remainingBudget" },
+      { address: TREASURY_ADDRESS, abi: treasuryAbi, chainId: bscTestnet.id, functionName: "totalSpent" },
       {
         address: TREASURY_ADDRESS,
         abi: treasuryAbi,
+        chainId: bscTestnet.id,
         functionName: "recipientBalance",
         args: [address ?? zeroAddress],
       },
     ],
-    query: { enabled: !demoMode, refetchInterval: 15000 },
+    query: { enabled: !demoMode, refetchInterval: 15000, retry: 2, staleTime: 0, refetchOnMount: "always" },
   });
 
   const chain = useMemo(() => {
@@ -101,6 +126,17 @@ export default function App() {
       recipientBalance: r[9].result as string | undefined,
     };
   }, [reads.data]);
+
+  const readFailed =
+    !demoMode &&
+    (reads.isError || (reads.data?.some((r) => r.status === "failure") ?? false));
+  const readLoading = !demoMode && !chain && (reads.isLoading || reads.isFetching);
+
+  // Leaving demo mode must always pull fresh on-chain state (never mock bleed).
+  useEffect(() => {
+    if (!demoMode) reads.refetch();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [demoMode]);
 
   const push = (text: string, kind: LogLine["kind"] = "info") =>
     setLog((l) => [{ text, kind }, ...l].slice(0, 30));
@@ -203,15 +239,21 @@ export default function App() {
         )}
       </div>
       <div className="stat-handle" title={handle}>
-        {demoMode ? "demo handle 0x9f3a…c41d" : shortHandle(handle)}
+        {demoMode ? DEMO_HANDLES[key] : readLoading ? "loading handle…" : readFailed ? "handle unavailable (RPC error)" : shortHandle(handle)}
       </div>
       <button
         className="btn small"
-        disabled={!!busy || (!canDecrypt && live)}
+        disabled={!!busy || !canDecrypt}
         onClick={() => doDecrypt(key, handle)}
-        title={canDecrypt ? "User-decrypt via Zama relayer" : "Your role has no ACL grant for this handle"}
+        title={
+          canDecrypt
+            ? role === "auditor"
+              ? "Auditor decrypt (only while granted by owner) via Zama relayer"
+              : `${ROLES.find((r) => r.id === role)?.label} can decrypt this handle via Zama relayer`
+            : `The ${role} role has no ACL grant for this handle (see "Who can see what")`
+        }
       >
-        {busy === "Decrypt" ? "Decrypting…" : canDecrypt || !live ? "🔓 Decrypt" : "🔒 No access"}
+        {busy === "Decrypt" ? "Decrypting…" : canDecrypt ? "🔓 Decrypt" : "🔒 No access"}
       </button>
       {demoMode && <div className="stat-demo">mock: {formatUnits(demoVal)}</div>}
     </div>
@@ -233,7 +275,20 @@ export default function App() {
         </div>
         <div className="wallet">
           <label className="demo-toggle">
-            <input type="checkbox" checked={demoMode} onChange={(e) => setDemoMode(e.target.checked)} />
+            <input
+              type="checkbox"
+              checked={demoMode}
+              onChange={(e) => {
+                setDemoMode(e.target.checked);
+                setRevealed({});
+                push(
+                  e.target.checked
+                    ? "Demo mode on: showing mock numbers and demo handles — nothing here is on-chain."
+                    : "Demo mode off: reading live BSC testnet contract state…",
+                  "info",
+                );
+              }}
+            />
             Demo mode
           </label>
           {isConnected ? (
@@ -269,20 +324,74 @@ export default function App() {
           indistinguishable from a real payment.
         </p>
         <div className="meta">
-          <span>
+          <span className="contract-addr">
             Contract{" "}
             <a href={`${EXPLORER}/address/${TREASURY_ADDRESS}`} target="_blank" rel="noreferrer">
-              {shortAddr(TREASURY_ADDRESS)}
+              {TREASURY_ADDRESS}
             </a>
+            <button
+              className="btn small"
+              onClick={async () => {
+                try {
+                  await navigator.clipboard.writeText(TREASURY_ADDRESS);
+                  setCopied(true);
+                  setTimeout(() => setCopied(false), 2000);
+                } catch {
+                  push("Copy failed — select the contract address text manually.", "err");
+                }
+              }}
+            >
+              {copied ? "Copied ✓" : "Copy"}
+            </button>
           </span>
-          <span>Payments: {demoMode ? DEMO.paymentCount.toString() : chain?.paymentCount?.toString() ?? "…"}</span>
-          <span>Recipients: {demoMode ? DEMO.recipientCount.toString() : chain?.recipientCount?.toString() ?? "…"}</span>
-          <span>{chain?.paused ? "⏸ Paused" : "▶ Active"}</span>
-          {!demoMode && chain && (
+          <span>
+            Payments:{" "}
+            {demoMode
+              ? `${DEMO.paymentCount.toString()} (demo)`
+              : chain?.paymentCount?.toString() ?? (readFailed ? "unavailable" : "loading…")}
+          </span>
+          <span>
+            Recipients:{" "}
+            {demoMode
+              ? `${DEMO.recipientCount.toString()} (demo)`
+              : chain?.recipientCount?.toString() ?? (readFailed ? "unavailable" : "loading…")}
+          </span>
+          <span>
+            {demoMode
+              ? "▶ Active (demo)"
+              : chain
+                ? chain.paused
+                  ? "⏸ Paused"
+                  : "▶ Active"
+                : readFailed
+                  ? "⚠ Status unavailable"
+                  : "… Loading status"}
+          </span>
+          {!demoMode && (
             <span>
-              Owner {shortAddr(chain.owner)} · Agent {shortAddr(chain.agent)} · Auditor{" "}
-              {chain.auditor && chain.auditor !== zeroAddress ? shortAddr(chain.auditor) : "none"}
+              Owner {chain ? shortAddr(chain.owner) : readFailed ? "unavailable" : "loading…"} · Agent{" "}
+              {chain ? shortAddr(chain.agent) : readFailed ? "unavailable" : "loading…"} · Auditor{" "}
+              {chain
+                ? chain.auditor && chain.auditor !== zeroAddress
+                  ? shortAddr(chain.auditor)
+                  : "none"
+                : readFailed
+                  ? "unavailable"
+                  : "loading…"}
             </span>
+          )}
+          {!demoMode && readFailed && (
+            <span className="read-error">
+              ⚠ Could not read the contract via BSC testnet RPC.{" "}
+              <button className="btn small" onClick={() => reads.refetch()} disabled={reads.isFetching}>
+                {reads.isFetching ? "Retrying…" : "Retry"}
+              </button>
+            </span>
+          )}
+          {!demoMode && !readFailed && (
+            <button className="btn small ghost" onClick={() => reads.refetch()} disabled={reads.isFetching}>
+              {reads.isFetching ? "Refreshing…" : "↻ Refresh"}
+            </button>
           )}
           {live && (
             <span className="badge">
@@ -302,10 +411,10 @@ export default function App() {
       <p className="role-blurb">{ROLES.find((r) => r.id === role)?.blurb}</p>
 
       <section className="stats">
-        {stat("Treasury balance", "balance", chain?.balance, isOwner || isAuditor, DEMO.balance)}
-        {stat("Remaining agent budget", "remainingBudget", chain?.remainingBudget, isOwner || isAgent || isAuditor, DEMO.remainingBudget)}
-        {stat("Total spent", "totalSpent", chain?.totalSpent, isOwner || isAgent || isAuditor, DEMO.totalSpent)}
-        {stat("Your received total", "recipientBalance", chain?.recipientBalance, true, DEMO.recipientBalance)}
+        {stat("Treasury balance", "balance", chain?.balance, ROLE_ACL[role].balance, DEMO.balance)}
+        {stat("Remaining agent budget", "remainingBudget", chain?.remainingBudget, ROLE_ACL[role].remainingBudget, DEMO.remainingBudget)}
+        {stat("Total spent", "totalSpent", chain?.totalSpent, ROLE_ACL[role].totalSpent, DEMO.totalSpent)}
+        {stat("Your received total", "recipientBalance", chain?.recipientBalance, ROLE_ACL[role].recipientBalance, DEMO.recipientBalance)}
       </section>
 
       <section className="grid">
@@ -415,7 +524,11 @@ export default function App() {
       <section className="card log">
         <h2>Activity</h2>
         {log.length === 0 ? (
-          <p className="hint">Connect a wallet (or enable Demo mode) and run a flow. Encryption happens locally; proofs/decryption use the Zama testnet relayer from your browser.</p>
+          <p className="hint">
+            {demoMode
+              ? "Demo mode is on: numbers and handles above are mock data for preview only. Switch Demo mode off to read the live BSC testnet contract, or connect a wallet to run the real flow."
+              : "Connect a wallet (or enable Demo mode) and run a flow. Encryption happens locally; proofs/decryption use the Zama testnet relayer from your browser."}
+          </p>
         ) : (
           <ul>
             {log.map((l, i) => (
