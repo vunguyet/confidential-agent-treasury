@@ -50,7 +50,7 @@ export async function decryptHandle(handle: string, walletClient: any, account: 
   const signedPermit = await client.signDecryptionPermit({
     contractAddresses: [TREASURY_ADDRESS],
     startTimestamp: Math.floor(Date.now() / 1000),
-    durationSeconds: 3600,
+    durationSeconds: 86400,
     signerAddress: account,
     signer: walletClient,
     transportKeyPair,
