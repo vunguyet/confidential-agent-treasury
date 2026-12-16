@@ -73,6 +73,7 @@ contracts/ConfidentialTreasury.sol   FHE treasury (ZamaBscConfig, chain 97)
 test/ConfidentialTreasury.ts         17 mock-FHE tests
 scripts/deploy-bsc-testnet.mjs       deploy (keys outside repo, never printed)
 scripts/demo-agent.mjs               autonomous agent: pays, overspends, redacted log
+scripts/run-live-loop.mjs            real BSC-testnet loop + decrypt checks (evidence json)
 frontend/                            React + wagmi + viem + @fhevm/sdk
   src/App.tsx                        role switcher, consoles, visibility matrix
   src/fhe.ts                         browser encrypt/decrypt via Zama relayer
@@ -116,6 +117,36 @@ USDCMock/cUSDCMock (ERC-7984-style wrapper). We deliberately built on an
 | Spike contract (earlier) | `0xf0eF45d9cf92E22b1b184767953A760aE8DC3BDD` |
 
 Testnet only, mock units, no real funds anywhere.
+
+## Live end-to-end loop — executed on BSC testnet (2026-12-16)
+
+The full loop was run for real against the deployed contract with
+`@fhevm/sdk` (encrypt → input proof via the Zama testnet relayer → tx →
+EIP-712 user decryption), via `scripts/run-live-loop.mjs`. FHE key
+verification used a real Sepolia RPC (`options.keyVerification`); no shim.
+Raw evidence: [`scripts/live-loop-evidence.json`](scripts/live-loop-evidence.json).
+
+| Step | Tx (BscScan testnet) | Result |
+|---|---|---|
+| Owner funds 1000 (encrypted) | [`0x7ea29bc0…656f02`](https://testnet.bscscan.com/tx/0x7ea29bc0ec43952ad32da00db3ffd7a319c7982c59ebc15b4646f0b367656f02) | ✅ status 1 |
+| Owner sets agent budget 300 (encrypted) | [`0x5a29bc7f…877f03`](https://testnet.bscscan.com/tx/0x5a29bc7f10857947a1f8974ed14440b3438e2734734fb797eb9802ba11877f03) | ✅ status 1 |
+| Agent pays recipient 120 (encrypted) | [`0x94d7f6ec…fdd39`](https://testnet.bscscan.com/tx/0x94d7f6eccaf796375611ed2da60e6f28a3816f5d7ecdb3b0db14b49c6bbfdd39) | ✅ status 1 |
+| Agent overspend attempt 500 (remaining 180) | [`0x57bb600b…25134`](https://testnet.bscscan.com/tx/0x57bb600ba6b62631648b43af102bf99d109ed2a94a4f0df76a4cb0208b725134) | ✅ status 1, clamped to 0 |
+| Owner grants auditor `0xC0602cD5…1e8FB8` | [`0x1ddfb3c1…bd4e6`](https://testnet.bscscan.com/tx/0x1ddfb3c16a07f877c2ff0999cf3b10b37922915f1bc8c3f2c6279573901bd4e6) | ✅ status 1 |
+
+Decrypt checks after the loop (user decryption via relayer, all verified):
+
+- **Owner:** balance **880**, remaining budget **180**, total spent **120**
+- **Recipient** (`0x673F1cD4…c52f20`): own total **120** — the 500 overspend
+  paid exactly 0
+- **Stranger:** decrypt of the balance handle **denied** (not authorized)
+- **Auditor:** balance **880**, remaining budget **180**, total spent **120**;
+  recipient total **denied** — selective disclosure works as designed
+
+Onchain after: `paymentCount = 2`, `recipientCount = 1`. Total gas for the
+5 transactions: **0.0002447159 tBNB** (owner 0.0000918306, agent
+0.0001528853). Amounts never appear in calldata, storage, or events — only
+handles; check any tx above on BscScan.
 
 ## Run it
 
